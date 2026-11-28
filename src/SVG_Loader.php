@@ -895,6 +895,11 @@ class SVG_Loader {
 			}
 		}
 
+		// The namespace is only needed in a standalone SVG file. Inline in an HTML
+		// document the parser ignores it, so it is dropped from the output; the
+		// cached file keeps it.
+		$svg = str_replace( ' xmlns="http://www.w3.org/2000/svg"', '', $svg );
+
 		// Inject attributes into SVG tag.
 		$svg = $this->inject_svg_attributes( $svg, $attributes );
 
