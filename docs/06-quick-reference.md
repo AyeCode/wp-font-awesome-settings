@@ -467,7 +467,7 @@ function mytheme_icon( $icon = 'fas fa-home' ) {
 | wp-font-awesome-settings.php | Main class file |
 | assets/js/fa-iconpicker-v5.js | Icon picker for FA v5 |
 | assets/js/fa-iconpicker-v6.js | Icon picker for FA v6 |
-| build/ | Build tools for icon arrays |
+| src/Lib/spyc.php | YAML parser, used at runtime to build the free icon lists |
 | uploads/ayefonts/fa/ | Local font storage |
 | uploads/ayefonts/fa-tmp/ | Temporary extraction |
 

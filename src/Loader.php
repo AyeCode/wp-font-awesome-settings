@@ -2,7 +2,7 @@
 /**
  * Package entry point for Font Awesome Settings.
  *
- * Sole location for WordPress hook registrations. No business logic lives here —
+ * Sole location for WordPress hook registrations. No business logic lives here:
  * all callbacks delegate to dedicated classes in this namespace.
  */
 
@@ -30,7 +30,7 @@ class Loader {
 			require_once AYECODE_FA_PLUGIN_DIR . 'vendor/autoload.php';
 		}
 
-		// Load global helper functions — done here (not via composer files autoload) so that
+		// Load global helper functions. Done here (not via composer files autoload) so that
 		// only the winning negotiation version loads them, preventing redeclaration conflicts.
 		require_once AYECODE_FA_PLUGIN_DIR . 'src/functions.php';
 

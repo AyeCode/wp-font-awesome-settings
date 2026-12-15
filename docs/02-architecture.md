@@ -40,11 +40,9 @@ wp-font-awesome-settings/
 │       ├── fa-iconpicker-v5.js   # Icon picker for FA v5
 │       ├── fa-iconpicker-v6.js   # Icon picker for FA v6
 │       └── *.min.js              # Minified versions
-├── build/
-│   ├── build_font_awesome_array.php  # Build tool for icon arrays
-│   ├── spyc.php                      # YAML parser
-│   ├── v5.yml                        # FA v5 icon metadata
-│   └── v6.yml                        # FA v6 icon metadata
+├── src/
+│   └── Lib/
+│       └── spyc.php              # YAML parser, used at runtime to build the free icon lists
 ├── composer.json                 # Composer configuration
 └── README.md                     # Basic readme
 ```

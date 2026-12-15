@@ -188,40 +188,6 @@ class Font_Awesome {
 	}
 
 	/**
-	 * Add FA to the FSE.
-	 *
-	 * @param $editor_settings
-	 * @param $block_editor_context
-	 *
-	 * @return array
-	 */
-	public function enqueue_editor_styles( $editor_settings, $block_editor_context ) {
-
-		if ( ! empty( $editor_settings['__unstableResolvedAssets']['styles'] ) ) {
-			$url = $this->get_url();
-			$editor_settings['__unstableResolvedAssets']['styles'] .= "<link rel='stylesheet' id='font-awesome-css'  href='$url' media='all' />";
-		}
-
-		return $editor_settings;
-	}
-
-	/**
-	 * Add FA to the FSE.
-	 *
-	 * @param $editor_settings
-	 * @param $block_editor_context
-	 *
-	 * @return array
-	 */
-	public function enqueue_editor_scripts( $editor_settings, $block_editor_context ) {
-		$url = $this->get_url();
-
-		$editor_settings['__unstableResolvedAssets']['scripts'] .= "<script src='$url' id='font-awesome-js' defer crossorigin='anonymous'></script>";
-
-		return $editor_settings;
-	}
-
-	/**
 	 * Adds the Font Awesome styles.
 	 */
 	public function enqueue_style() {
@@ -423,13 +389,7 @@ class Font_Awesome {
 	 */
 	public function validate_version_number( $version ) {
 
-		if ( version_compare( $version, '0.0.1', '>=' ) >= 0 ) {
-			// valid
-		} else {
-			$version = '';// not validated
-		}
-
-		return $version;
+		return version_compare( $version, '0.0.1', '>=' ) ? $version : '';
 	}
 
 
@@ -448,12 +408,16 @@ class Font_Awesome {
 
 		if ( $cache === false || $force_api ) { // its not set
 			$api_ver = $this->get_latest_version_from_api();
-			if ( version_compare( $api_ver, $this->latest, '>=' ) >= 0 ) {
+			if ( version_compare( $api_ver, $this->latest, '>=' ) ) {
 				$latest_version = $api_ver;
 				set_transient( 'wp-font-awesome-settings-version', $api_ver, 48 * HOUR_IN_SECONDS );
+			} elseif ( false === $cache ) {
+				// The API gave no usable version. Remember the bundled one for a while, so a
+				// failing API is not called again on every request.
+				set_transient( 'wp-font-awesome-settings-version', $this->latest, 6 * HOUR_IN_SECONDS );
 			}
 		} elseif ( $this->validate_version_number( $cache ) ) {
-			if ( version_compare( $cache, $this->latest, '>=' ) >= 0 ) {
+			if ( version_compare( $cache, $this->latest, '>=' ) ) {
 				$latest_version = $cache;
 			}
 		}
@@ -480,7 +444,7 @@ class Font_Awesome {
 		$response = wp_remote_get( "https://api.github.com/repos/FortAwesome/Font-Awesome/releases/latest" );
 		if ( ! is_wp_error( $response ) && is_array( $response ) ) {
 			$api_response = json_decode( wp_remote_retrieve_body( $response ), true );
-			if ( isset( $api_response['tag_name'] ) && version_compare( $api_response['tag_name'], $this->latest, '>=' ) >= 0 && empty( $api_response['prerelease'] ) ) {
+			if ( isset( $api_response['tag_name'] ) && preg_match( '/^\d+(\.\d+)+$/', $api_response['tag_name'] ) && version_compare( $api_response['tag_name'], $this->latest, '>=' ) && empty( $api_response['prerelease'] ) ) {
 				$version = $api_response['tag_name'];
 			}
 		}

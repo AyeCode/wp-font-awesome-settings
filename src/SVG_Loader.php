@@ -100,7 +100,6 @@ class SVG_Loader {
 	public function get_inline_icon( string $identifier, array $options = array() ): string {
 		// Parse the identifier to determine routing.
 		$parsed = $this->parse_identifier( $identifier );
-//        print_r($parsed);echo '###'.$identifier;
 		if ( \is_wp_error( $parsed ) ) {
 			return '';
 		}
@@ -138,7 +137,13 @@ class SVG_Loader {
 		}
 
 		// Layer 3: Fetch from remote CDN (with concurrency lock).
-		if ( 'custom' !== $type ) {
+		if ( 'custom' !== $type && '' !== $name ) {
+			// A recent fetch of this icon failed, so do not hold up the page with another.
+			$miss_key = 'ayecode_fa_miss_' . md5( $cache_key . '|' . $type );
+			if ( get_transient( $miss_key ) ) {
+				return '';
+			}
+
 			// Check if another process is already fetching this icon.
 			if ( ! $this->acquire_fetch_lock( $cache_key ) ) {
 				// Another process is fetching, return empty to avoid race condition.
@@ -148,16 +153,24 @@ class SVG_Loader {
 			// Fetch from remote.
 			$version = $this->settings_instance->settings['version'] ?: $this->settings_instance->get_latest_version();
 			$svg     = $this->fetch_from_remote( $style, $name, $version, $type, $family, $weight );
-//echo '###';print_r($svg);exit;
 			// Release the lock.
 			$this->release_fetch_lock( $cache_key );
 
 			if ( \is_wp_error( $svg ) ) {
+				// An icon that does not exist stays missing; anything else may be a short outage.
+				$error_data = $svg->get_error_data();
+				$not_found  = 'icon_not_found' === $svg->get_error_code() || ( isset( $error_data['status'] ) && 404 === $error_data['status'] );
+				set_transient( $miss_key, 1, $not_found ? HOUR_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
 				return '';
 			}
 
 			// Sanitize the SVG before caching.
 			$svg = $this->sanitize_svg_content( $svg );
+
+			if ( '' === $svg ) {
+				set_transient( $miss_key, 1, HOUR_IN_SECONDS );
+				return '';
+			}
 
 			// Save to both caches.
 			$this->save_to_caches( $cache_key, $svg, $style, $name );
@@ -449,7 +462,6 @@ class SVG_Loader {
 			$endpoint
 		);
 
-//        echo '###'.$url;exit;
 		// Fetch via wp_remote_get.
 		$response = wp_remote_get(
 			$url,
@@ -467,7 +479,7 @@ class SVG_Loader {
 
 		$status_code = wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $status_code ) {
-			return new \WP_Error( 'fetch_failed', sprintf( 'Failed to fetch SVG from CDN. Status: %d', $status_code ) );
+			return new \WP_Error( 'fetch_failed', sprintf( 'Failed to fetch SVG from CDN. Status: %d', $status_code ), array( 'status' => (int) $status_code ) );
 		}
 
 		$svg = wp_remote_retrieve_body( $response );
@@ -864,13 +876,13 @@ class SVG_Loader {
 
 			// Inject title tag for accessibility.
 			$inner_title = '<title>' . esc_html( $options['aria_label'] ) . '</title>';
-			$svg = preg_replace( '/(<svg[^>]*>)/', '$1' . $inner_title, $svg, 1 );
+			$svg = $this->insert_after_svg_tag( $svg, $inner_title );
 		} elseif ( ! empty( $options['title'] ) ) {
 			$attributes['role'] = 'img';
 
 			// Inject title tag inside SVG for tooltip and accessibility.
 			$inner_title = '<title>' . esc_html( $options['title'] ) . '</title>';
-			$svg = preg_replace( '/(<svg[^>]*>)/', '$1' . $inner_title, $svg, 1 );
+			$svg = $this->insert_after_svg_tag( $svg, $inner_title );
 		} else {
 			$attributes['aria-hidden'] = 'true';
 		}
@@ -891,6 +903,10 @@ class SVG_Loader {
 		// Add custom attributes.
 		if ( ! empty( $options['attributes'] ) && is_array( $options['attributes'] ) ) {
 			foreach ( $options['attributes'] as $key => $value ) {
+				// A name cannot be escaped into safety, so anything that is not one is dropped.
+				if ( ! preg_match( '/^[^\s"\'<>\/=\x00-\x1F\x7F]+$/D', (string) $key ) ) {
+					continue;
+				}
 				$attributes[ $key ] = esc_attr( $value );
 			}
 		}
@@ -926,9 +942,34 @@ class SVG_Loader {
 		}
 
 		// Inject into <svg> tag.
-		$svg = preg_replace( '/(<svg\b[^>]*)>/i', '$1' . $attr_string . '>', $svg, 1 );
+		// A callback, because `$1` in a replacement string would be read as a group reference.
+		return (string) preg_replace_callback(
+			'/(<svg\b[^>]*)>/i',
+			static function ( $matches ) use ( $attr_string ) {
+				return $matches[1] . $attr_string . '>';
+			},
+			$svg,
+			1
+		);
+	}
 
-		return $svg;
+	/**
+	 * Insert markup directly after the SVG opening tag.
+	 *
+	 * @param string $svg    SVG content.
+	 * @param string $markup Escaped markup to insert.
+	 *
+	 * @return string Modified SVG.
+	 */
+	private function insert_after_svg_tag( string $svg, string $markup ): string {
+		return (string) preg_replace_callback(
+			'/<svg[^>]*>/',
+			static function ( $matches ) use ( $markup ) {
+				return $matches[0] . $markup;
+			},
+			$svg,
+			1
+		);
 	}
 
 	/**
@@ -1015,7 +1056,7 @@ class SVG_Loader {
 	/**
 	 * Clear cached Font Awesome icons.
 	 *
-	 * Deletes cached Font Awesome SVG files and flushes object cache.
+	 * Deletes cached Font Awesome SVG files and their object cache entries.
 	 * Preserves custom icons and icon library JSON files.
 	 * Note: This is a hard delete, not cache-busting via versioning.
 	 *
@@ -1041,12 +1082,17 @@ class SVG_Loader {
 		}
 
 		// Define Font Awesome style folders to clear (preserves custom/ and icons-libraries/).
-		$fa_styles = array( 'solid', 'regular', 'brands', 'light', 'thin', 'duotone', 'sharp-solid', 'sharp-regular' );
+		$fa_styles = array_unique( array_merge( $this->available_styles['free'], $this->available_styles['pro'] ) );
 
 		$errors = array();
 		foreach ( $fa_styles as $style ) {
 			$style_dir = $cache_dir . $style;
 			if ( file_exists( $style_dir ) ) {
+				// Only this package's entries are dropped: the rest of the site's object cache is not ours to flush.
+				foreach ( (array) glob( $style_dir . DIRECTORY_SEPARATOR . '*.svg' ) as $file ) {
+					wp_cache_delete( $this->get_cache_key( $style, basename( $file, '.svg' ) ), 'ayecode_icons' );
+				}
+
 				$result = $wp_filesystem->delete( $style_dir, true );
 				if ( ! $result ) {
 					$errors[] = $style;
@@ -1057,9 +1103,6 @@ class SVG_Loader {
 		if ( ! empty( $errors ) ) {
 			return new \WP_Error( 'delete_failed', sprintf( 'Failed to delete style folders: %s', implode( ', ', $errors ) ) );
 		}
-
-		// Flush object cache.
-		wp_cache_flush();
 
 		return true;
 	}

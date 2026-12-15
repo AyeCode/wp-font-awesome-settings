@@ -125,8 +125,8 @@ class WP_Font_Awesome_Settings_Framework extends \AyeCode\SettingsFramework\Sett
 			if ( ! empty( $old_icon_styles ) ) {
 				$cleanup_result = $generator->cleanup_old_styles( $old_icon_styles, $result );
 				if ( is_wp_error( $cleanup_result ) ) {
-					// Log cleanup error but don't fail the entire operation.
-					error_log( 'Font Awesome cleanup error: ' . $cleanup_result->get_error_message() );
+					// Shown as an admin notice; the new libraries were still generated.
+					set_transient( 'fa_icon_gen_error', $cleanup_result->get_error_message(), 60 );
 				}
 			}
 
@@ -147,7 +147,6 @@ class WP_Font_Awesome_Settings_Framework extends \AyeCode\SettingsFramework\Sett
 	 */
 	public function get_config() {
 		$latest_version = $this->main_instance->get_latest_version( false, true );
-//print_r(ayecode_get_custom_icons( false) );exit;
 		return [
 			'sections' => [
 				// General Settings Section

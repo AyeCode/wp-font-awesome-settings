@@ -3,6 +3,14 @@
 All notable changes to the AyeCode Font Awesome Settings will be documented in this file.
 
 ## [3.0.5-beta] - 2026-TBD
+- Release builds were missing the YAML parser, so changing the version or Pro settings caused a fatal error when the free icon libraries were generated; it moved from `build/` to `src/Lib/`, which always ships - FIXED
+- A failed GitHub version check could load Font Awesome from a `v0` CDN address; the bundled version is now used until the check works again - FIXED
+- An icon that could not be fetched was requested again on every page view; the failure is now remembered for an hour when the icon does not exist and five minutes otherwise - FIXED
+- An icon title or attribute containing `$1` broke the inline SVG markup - FIXED
+- Invalid attribute names passed to `ayecode_get_icon()` are dropped from inline SVG output - FIXED
+- Clear Cache now covers every Pro sharp and sharp duotone style, and no longer empties the whole site's object cache - FIXED
+- A YAML parse error or JSON encoding failure while generating icon libraries is now reported correctly - FIXED
+- Unused `enqueue_editor_styles()` and `enqueue_editor_scripts()` methods - REMOVED
 - Inline SVG icons no longer carry the `xmlns` attribute, which an HTML document ignores - CHANGED
 - `ayecode_get_icon()` dropped the `title` option when rendering an `<i>` tag, so a tooltip set on an icon (the review form's rating stars) only showed in SVG mode; the attribute is now set in every mode - FIXED
 - The Loading Method field on the settings page shows the effective method, so a default set through the `wp-font-awesome-settings` filter (BlockStrap sets SVG) is what the page selects when nothing has been saved - CHANGED

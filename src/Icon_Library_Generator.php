@@ -96,6 +96,12 @@ class Icon_Library_Generator {
 	/**
 	 * Fetch icons from GitHub for FREE version.
 	 *
+	 * Why YAML and not the icons.json published beside it: the JSON also carries the SVG
+	 * artwork of every icon, which is not used here. For free 7.x that is about 4.9 MB
+	 * (724 KB compressed) against 0.9 MB (140 KB) of YAML, and this download runs on the
+	 * customer's server while an admin waits for the settings to save. The cost is needing
+	 * a YAML parser, see parse_yml_to_icons().
+	 *
 	 * @param string $version Font Awesome version.
 	 * @return array|WP_Error Array of icon data or WP_Error on failure.
 	 */
@@ -134,16 +140,20 @@ class Icon_Library_Generator {
 	/**
 	 * Parse YAML content to icon data array.
 	 *
+	 * Spyc is needed at runtime, so it lives in src/Lib/ and must ship. It used to be in
+	 * build/, which .gitattributes strips from releases, and generating the free icon
+	 * libraries was a fatal error on every site running a released copy.
+	 *
 	 * @param string $yml_content YAML content.
 	 * @return array|WP_Error Array of icon data or WP_Error on failure.
 	 */
 	public function parse_yml_to_icons( $yml_content ) {
 		// Load Spyc library.
-		require_once dirname( __DIR__ ) . '/build/spyc.php';
+		require_once __DIR__ . '/Lib/spyc.php';
 
 		try {
 			$data = spyc_load( $yml_content );
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_Error(
 				'fa_parse_failed',
 				sprintf( __( 'Failed to parse YAML: %s', 'ayecode-connect' ), $e->getMessage() )
@@ -483,7 +493,7 @@ class Icon_Library_Generator {
 		if ( false === $json_content ) {
 			return new \WP_Error(
 				'fa_json_encode_failed',
-				sprintf( __( 'Failed to encode JSON for style: %s', 'ayecode-connect' ), $style )
+				sprintf( __( 'Failed to encode JSON for style: %s', 'ayecode-connect' ), $style_or_family )
 			);
 		}
 
