@@ -2,7 +2,7 @@
 
 All notable changes to the AyeCode Font Awesome Settings will be documented in this file.
 
-## [3.0.5-beta] - 2026-TBD
+## [3.0.5-beta] - 2026-12-15
 - Release builds were missing the YAML parser, so changing the version or Pro settings caused a fatal error when the free icon libraries were generated; it moved from `build/` to `src/Lib/`, which always ships - FIXED
 - A failed GitHub version check could load Font Awesome from a `v0` CDN address; the bundled version is now used until the check works again - FIXED
 - An icon that could not be fetched was requested again on every page view; the failure is now remembered for an hour when the icon does not exist and five minutes otherwise - FIXED
