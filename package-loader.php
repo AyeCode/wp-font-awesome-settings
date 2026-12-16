@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$registry_key = 'ayecode_font_awesome_registry';
 
 	// Must match the Version header in the main plugin file. This drives negotiation.
-	$this_version = '3.0.5-beta';
+	$this_version = '3.0.6-beta';
 
 	$this_path = dirname( __FILE__ );
 

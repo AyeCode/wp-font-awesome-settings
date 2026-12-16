@@ -2,7 +2,7 @@
 
 All notable changes to the AyeCode Font Awesome Settings will be documented in this file.
 
-## [3.0.6-beta] - 2026-TBD
+## [3.0.6-beta] - 2026-12-16
 - SVG sanitizer library updated from 0.22 to 1.1.1, which fixes a stored XSS and other security issues - FIXED
 - `composer/installers` requirement, which a library package does not use - REMOVED
 - Developer docs and tooling files are left out of release archives - CHANGED
