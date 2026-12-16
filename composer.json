@@ -16,17 +16,11 @@
   ],
   "require": {
     "php": ">=7.4.0",
-    "composer/installers": "~1.0",
-    "enshrined/svg-sanitize": "^0.22"
+    "enshrined/svg-sanitize": "^1.1.1"
   },
   "autoload": {
     "files": [
       "package-loader.php"
     ]
-  },
-  "config": {
-    "allow-plugins": {
-      "composer/installers": true
-    }
   }
 }

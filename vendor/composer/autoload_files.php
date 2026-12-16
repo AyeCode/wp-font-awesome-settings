@@ -6,5 +6,5 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    '504c9126ad3b2864f13ff99547b3d5e4' => $baseDir . '/src/functions.php',
+    '392796c3f6499a2789923d1bb5e83c51' => $baseDir . '/package-loader.php',
 );
